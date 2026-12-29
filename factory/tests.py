@@ -260,3 +260,22 @@ class LLMTests(TestCase):
         self._gen(lambda prompt, **k: {"question": "The answer is Earth, right?"} if "Earth" in prompt else {"question": "ok?"})
         for q in self.topic.quizzes.get(kind="cloze").questions.all():
             self.assertNotIn(q.correct_text.lower(), q.text.lower())
+
+
+class SentenceSplitRegression(TestCase):
+    def test_abbreviations_do_not_split_sentences(self):
+        from .generator import sentences
+        text = ("Harry Potter is a fantasy series developed by Francesca Gardiner for HBO, "
+                "based on the book series by J. K. Rowling. It follows the film series "
+                "distributed by Warner Bros. Pictures, and is part of the Wizarding World franchise.")
+        out = sentences(text)
+        self.assertEqual(len(out), 2)
+        self.assertTrue(out[0].endswith("J. K. Rowling."))
+        self.assertIn("Warner Bros. Pictures", out[1])
+
+    def test_year_distractors_stay_plausible(self):
+        import random
+        from .generator import numeric_distractors
+        for lvl in (1, 2, 3):
+            for d in numeric_distractors("2024", lvl, random.Random(lvl)):
+                self.assertTrue(1000 <= int(d) <= 2100)

@@ -26,11 +26,17 @@ ENT_RE = re.compile(r"[A-Z][\w'’-]+(?:\s(?:of|van|de|the)?\s?[A-Z][\w'’-]+)*
 STOP_ENT = {"The", "It", "Its", "In", "He", "She", "They", "This", "These", "Each", "Most", "After", "Climbers"}
 
 
+ABBREV_RE = re.compile(
+    r"\b(?:Bros|Inc|Ltd|Co|Corp|Dr|Mr|Mrs|Ms|Prof|St|Mt|vs|No|Jr|Sr|Gen|Col|Lt|Sgt|Capt|Rev|Hon|etc|approx)\.|\b[A-Z]\.(?=\s?[A-Z])|\b(?:[A-Z]\.){2,}")
+_DOT = "\u2024"  # placeholder so abbreviations do not end a sentence
+
+
 def sentences(text):
     text = re.sub(r"\([^)]*\)", "", text)
+    text = ABBREV_RE.sub(lambda m: m.group(0).replace(".", _DOT), text)
     out = []
     for s in re.split(r"(?<=[.!?])\s+(?=[A-Z0-9])", text.replace("\n", " ")):
-        s = re.sub(r"\s+", " ", s).strip()
+        s = re.sub(r"\s+", " ", s).replace(_DOT, ".").strip()
         if 40 <= len(s) <= 260:
             out.append(s)
     return out
@@ -69,8 +75,13 @@ def numeric_distractors(num, level, rng):
     val = float(num.replace(",", ""))
     is_year = "," not in num and "." not in num and 1000 <= val <= 2100
     if is_year:
-        offsets = {1: (120, 260, 400), 2: (25, 60, 90), 3: (1, 3, 7)}[level]
-        cands = [val + rng.choice((-1, 1)) * o for o in offsets]
+        offsets = {1: (15, 30, 45), 2: (5, 10, 15), 3: (1, 2, 3)}[level]
+        cands = []
+        for o in offsets:
+            c = val + rng.choice((-1, 1)) * o
+            if not 1000 <= c <= 2100:  # keep plausible years
+                c = val - o if c > val else val + o
+            cands.append(c)
     else:
         factors = {1: (0.1, 5, 10), 2: (0.5, 2, 3), 3: (0.9, 1.1, 1.25)}[level]
         cands = [val * f for f in factors]
