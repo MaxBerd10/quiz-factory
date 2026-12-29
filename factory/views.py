@@ -1,5 +1,6 @@
 from django.contrib import messages
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.views.decorators.http import require_POST
 
 from . import adaptation, pipeline, sources
@@ -149,7 +150,7 @@ def attempt_answer(request, pk):
         messages.error(request, "Pick an answer first.")
         return redirect("attempt", pk=pk)
     ans = adaptation.record_answer(attempt, q, chosen)
-    return redirect(f"/attempt/{pk}/?fb={ans.pk}")
+    return redirect(f"{reverse('attempt', args=[pk])}?fb={ans.pk}")
 
 
 @require_POST

@@ -290,7 +290,7 @@ class ReactApiTests(TestCase):
         self.topic = Topic.objects.first()
 
     def test_spa_page_and_topic_list(self):
-        self.assertContains(self.client.get("/app/"), 'id="root"')
+        self.assertContains(self.client.get("/"), 'id="root"')
         data = self.client.get("/api/topics/").json()
         self.assertEqual(len(data["topics"]), 6)
 

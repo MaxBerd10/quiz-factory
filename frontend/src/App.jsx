@@ -88,7 +88,7 @@ export default function App() {
             <LevelTrack level={level.level} min={level.min} max={level.max} />
           </div>
         )}
-        <a className="classic" href="/">Classic interface</a>
+        <a className="classic" href="/classic/">Classic interface</a>
       </aside>
       <main className="main">{page}</main>
       {toast && <div key={toast.id} className={`toast ${toast.bad ? "bad" : ""}`} role="status">{toast.message}</div>}
