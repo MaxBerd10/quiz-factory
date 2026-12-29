@@ -1,12 +1,12 @@
 {% extends "factory/base.html" %}{% block body %}
-<div class="card"><h2>{% if ans.correct %}✅ Correct{% else %}❌ Not quite{% endif %}</h2>
+<div class="card"><h2 class="verdict {% if not ans.correct %}no{% endif %}">{% if ans.correct %}Correct{% else %}Not quite{% endif %}</h2>
 <p style="white-space:pre-wrap">{{ q.text }}</p>
 <p>Correct answer: {% if q.option_type == 'image' %}option {{ q.correct_index|add:1 }}<br><img class="qimg" src="{{ q.correct_text }}" alt="">{% else %}<b>{{ q.correct_text }}</b>{% endif %}</p>
 <p>{{ q.explanation }}</p><p class="mute">Source: <a href="{{ q.source_url }}" target="_blank" rel="noopener">{{ q.source_url }}</a></p>
-<div class="card" style="background:#f1f5ff"><b>How the system adapted</b><br>Your level {{ ans.level_before|floatformat:1 }} → <b>{{ ans.level_after|floatformat:1 }}</b>
+<div class="adapt"><b>How the system adapted</b><br>Your level {{ ans.level_before|floatformat:1 }} → <b>{{ ans.level_after|floatformat:1 }}</b>
 ({% if ans.correct %}correct: +{{ state.step_up }}{% else %}wrong: −{{ state.step_down }}{% endif %}).
 {% if next_q %}Next question will have difficulty <b>{{ next_q.difficulty }}</b> (closest to your level).{% endif %}
 <div class="row" style="margin-top:.5rem"><span class="mute">Felt…</span>
 <form method="post" action="{% url 'attempt_feedback' attempt.pk 'easy' %}">{% csrf_token %}<button class="sec">too easy</button></form>
 <form method="post" action="{% url 'attempt_feedback' attempt.pk 'hard' %}">{% csrf_token %}<button class="sec">too hard</button></form></div></div>
-<a class="btn" href="{% url 'attempt' attempt.pk %}">{% if has_next %}Next question →{% else %}See results →{% endif %}</a></div>{% endblock %}
+<a class="btn" href="{% url 'attempt' attempt.pk %}">{% if has_next %}Next question{% else %}See results{% endif %}</a></div>{% endblock %}

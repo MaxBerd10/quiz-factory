@@ -7,9 +7,14 @@ Django + SQLite app. An editor picks a trending topic, the system builds **five 
 pip install "Django>=5.1,<6" requests
 python manage.py migrate
 python manage.py runserver        # http://localhost:8000
-python manage.py test             # 21 offline tests
+python manage.py test             # 25 offline tests
 ```
 No API keys needed, no paid services, no `.env` (an optional free Gemini key is described below). (`DJANGO_SECRET_KEY` is optional; the built-in dev value protects nothing.)
+
+## Interfaces
+- **React interface (main): http://localhost:8000/app/** — sidebar layout, full-width editor, play screen with a live level gauge. It talks to a small JSON API (`factory/api.py`) that reuses the same pipeline and adaptation code. The built files are committed (`factory/static/factory/app/`), so running the project needs **no Node**.
+- **Classic interface: http://localhost:8000/** — server-rendered Django templates, works without JavaScript.
+- To change the React source: `cd frontend && npm install && npm run build` (output goes to Django's static folder). `npm run dev` runs a dev server that proxies `/api` to Django.
 
 ## Check the main scenario (≈2 min)
 1. **Editor** → *Fetch trending from Wikipedia* (or *Load sample data* offline).

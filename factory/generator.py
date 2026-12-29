@@ -21,6 +21,19 @@ QUIZ_POOL = 6
 GENERIC_ENTITIES = ["Paris", "Isaac Newton", "Pacific Ocean", "Roman Empire", "Albert Einstein",
                     "Amazon River", "Mount Fuji", "Leonardo da Vinci", "Sahara", "Berlin"]
 GENERIC_TITLES = ["Eiffel Tower", "Photosynthesis", "Roman Empire", "Jazz", "Great Barrier Reef", "Volcano"]
+MONTHS = {"January", "February", "March", "April", "May", "June", "July", "August", "September", "October",
+          "November", "December"}
+PLACE_WORDS = {"Peninsula", "Sea", "Ocean", "Island", "Islands", "River", "Mountain", "Mountains", "Gulf", "Bay", "City",
+               "Republic", "States", "Kingdom", "Strait", "Lake", "Cape", "Desert", "Valley", "Empire", "Coast", "Canal"}
+ORG_WORDS = {"Inc", "Co", "Corp", "Bros", "Films", "Film", "Television", "Entertainment", "Council", "Party", "Union",
+             "University", "Company", "Bank", "Studios", "Pictures", "Organization", "Committee", "Ministry", "Army",
+             "Government", "Assembly", "Congress", "League", "Association"}
+GENERIC_BY_TYPE = {
+    "place": ["Pacific Ocean", "Amazon River", "Mount Fuji", "Iberian Peninsula", "Baltic Sea", "Sahara Desert"],
+    "person": ["Isaac Newton", "Albert Einstein", "Leonardo da Vinci", "Marie Curie", "Nelson Mandela"],
+    "org": ["World Bank", "United Nations", "Royal Society", "Red Cross", "European Union"],
+    "other": ["Paris", "Berlin", "Sahara", "Atlantic", "Renaissance", "Industrial Revolution"],
+}
 NUM_RE = re.compile(r"\b\d{1,3}(?:,\d{3})+\b|\b\d+(?:\.\d+)?\b")
 ENT_RE = re.compile(r"[A-Z][\w'’-]+(?:\s(?:of|van|de|the)?\s?[A-Z][\w'’-]+)*")
 STOP_ENT = {"The", "It", "Its", "In", "He", "She", "They", "This", "These", "Each", "Most", "After", "Climbers"}
@@ -40,6 +53,31 @@ def sentences(text):
         if 40 <= len(s) <= 260:
             out.append(s)
     return out
+
+
+def etype(e):
+    """Rough type of a capitalised phrase, so wrong options are the same kind of thing as the answer."""
+    words = e.split()
+    if e in MONTHS:
+        return "month"
+    if any(w in PLACE_WORDS for w in words):
+        return "place"
+    if any(w in ORG_WORDS for w in words):
+        return "org"
+    if 2 <= len(words) <= 3 and all(w[0].isupper() for w in words if w not in ("of", "van", "de", "the")):
+        return "person"
+    return "other"
+
+
+def same_type(ans, pool, sentence):
+    """Pool filtered to the answer's type; never offers a month for a non-month blank, never
+    offers a phrase that already appears in the question sentence."""
+    t = etype(ans)
+    ok = [e for e in pool if e not in sentence and (t == "month") == (e in MONTHS)]
+    typed = [e for e in ok if etype(e) == t]
+    if t != "other":
+        return typed  # person/place/org answers only get same-kind options (the generic pools top them up)
+    return typed
 
 
 def _rng(topic, kind, i=0):
@@ -111,9 +149,12 @@ def build_cloze(topic, quiz):
             continue
         ans = max(ents, key=len)
         rng = _rng(topic, "cloze", made)
-        same = [e for e in dict.fromkeys(own) if e != ans and e not in ans and ans not in e]
-        cross = [e for e in other if e != ans]
-        generic = [e for e in GENERIC_ENTITIES if e != ans]
+        same = same_type(ans, [e for e in dict.fromkeys(own) if e != ans and e not in ans and ans not in e], s)
+        cross = same_type(ans, [e for e in other if e != ans], s)
+        t = etype(ans)
+        generic = [e for e in GENERIC_BY_TYPE.get(t if t in GENERIC_BY_TYPE else "other") + GENERIC_ENTITIES if e != ans and e not in s]
+        if t == "month":
+            generic = [m for m in MONTHS if m != ans]
         picks = (rng.sample(same, min(len(same), 3)) if len(same) >= 3 else same)
         level = 3 if len(picks) >= 3 else 2 if cross else 1
         for pool in (cross, generic):

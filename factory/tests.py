@@ -279,3 +279,57 @@ class SentenceSplitRegression(TestCase):
         for lvl in (1, 2, 3):
             for d in numeric_distractors("2024", lvl, random.Random(lvl)):
                 self.assertTrue(1000 <= int(d) <= 2100)
+
+
+class ReactApiTests(TestCase):
+    """The React interface talks to /api/*; it must use the same pipeline and adaptation as the classic pages."""
+
+    def setUp(self):
+        from . import pipeline
+        pipeline.discover_sample()
+        self.topic = Topic.objects.first()
+
+    def test_spa_page_and_topic_list(self):
+        self.assertContains(self.client.get("/app/"), 'id="root"')
+        data = self.client.get("/api/topics/").json()
+        self.assertEqual(len(data["topics"]), 6)
+
+    def test_full_round_through_api(self):
+        import json
+        j = lambda r: r.json()
+        post = lambda url, body=None: self.client.post(url, json.dumps(body or {}), content_type="application/json")
+        self.assertTrue(j(post(f"/api/topics/{self.topic.pk}/materials/"))["ok"])
+        self.assertTrue(j(post(f"/api/topics/{self.topic.pk}/generate/"))["ok"])
+        detail = j(self.client.get(f"/api/topics/{self.topic.pk}/"))
+        self.assertEqual(len(detail["quizzes"]), 5)
+        quiz = detail["quizzes"][0]
+        post(f"/api/quizzes/{quiz['id']}/ready/")
+        att = j(post(f"/api/play/{quiz['id']}/start/"))["attempt"]
+        cur = j(self.client.get(f"/api/attempt/{att}/"))
+        self.assertEqual(cur["phase"], "question")
+        self.assertNotIn("correct", cur["question"])  # the answer is not sent to the player before answering
+        r = j(post(f"/api/attempt/{att}/answer/", {"question": cur["question"]["id"], "choice": 0}))
+        self.assertTrue(r["ok"])
+        self.assertNotEqual(r["levelBefore"], r["levelAfter"])
+        self.assertEqual(j(self.client.get("/api/adaptation/"))["events"][0]["signal"].startswith("answer"), True)
+        q = quiz["questions"][0]
+        out = j(post(f"/api/questions/{q['id']}/", {"text": "Edited via API?", "status": "ready"}))
+        self.assertTrue(out["question"]["edited"])
+
+
+class DistractorTypeTests(TestCase):
+    def test_types_and_filters(self):
+        from .generator import etype, same_type
+        self.assertEqual(etype("January"), "month")
+        self.assertEqual(etype("Yucatán Peninsula"), "place")
+        self.assertEqual(etype("Warner Bros"), "org")
+        self.assertEqual(etype("Francesca Gardiner"), "person")
+        pool = ["January", "Mark Mylod", "Nick Frost", "John Lithgow", "Cuba Libre", "Paapa Essiedu"]
+        out = same_type("Francesca Gardiner", pool, "Developed by Francesca Gardiner for HBO.")
+        self.assertNotIn("January", out)
+        self.assertTrue(all(etype(e) == "person" for e in out[:3]))
+
+    def test_place_blank_gets_no_month(self):
+        from .generator import same_type
+        out = same_type("Yucatán Peninsula", ["January", "Caribbean", "Gulf Coast", "Council of State"], "x")
+        self.assertNotIn("January", out)
