@@ -1,0 +1,5 @@
+{% extends "factory/base.html" %}{% block body %}
+<h1>Play</h1><p class="mute">Your level: <b>{{ state.level|floatformat:1 }}</b> (1 = easy … 3 = hard). Only questions marked <i>ready</i> by the editor are played.</p>
+{% if not quizzes %}<div class="card empty-state">Nothing to play yet. In the Editor, generate quizzes and press “Mark all ready”.</div>{% endif %}
+<div class="grid">{% for qz in quizzes %}<div class="card"><h2>{{ qz.title }}</h2><p class="mute">{{ qz.ready_count }} ready questions</p>
+<form method="post" action="{% url 'play_start' qz.pk %}">{% csrf_token %}<button>Start</button></form></div>{% endfor %}</div>{% endblock %}

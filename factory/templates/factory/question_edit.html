@@ -1,0 +1,15 @@
+{% extends "factory/base.html" %}{% block body %}
+<p><a href="{% url 'topic' q.quiz.topic_id %}">← {{ q.quiz.topic.title }}</a></p><h1>Edit question</h1>
+<form class="card" method="post">{% csrf_token %}
+<label>Question<textarea name="text" rows="4">{{ q.text }}</textarea></label>
+{% if q.image_url %}<img class="qimg" src="{{ q.image_url }}" alt="">{% endif %}
+<h2>Options (select the correct one)</h2>
+{% for i, o in opts %}<div class="row" style="margin-bottom:.4rem"><input type="radio" name="correct" value="{{ i }}" {% if i == q.correct_index %}checked{% endif %}>
+{% if q.option_type == 'image' %}<img src="{{ o }}" width="90" alt=""><input type="text" name="opt{{ i }}" value="{{ o }}" style="flex:1">{% else %}<input type="text" name="opt{{ i }}" value="{{ o }}" style="flex:1">{% endif %}</div>{% endfor %}
+<label>Explanation shown after answering<textarea name="explanation" rows="3">{{ q.explanation }}</textarea></label>
+<p class="mute">Source: <a href="{{ q.source_url }}" target="_blank" rel="noopener">{{ q.source_url }}</a><br>Quote: “{{ q.source_quote }}”</p>
+<label class="row"><input type="checkbox" name="status" value="ready" {% if q.status == 'ready' %}checked{% endif %}> Ready to publish</label>
+<div class="row" style="margin-top:.8rem"><button>Save</button><a class="btn sec" href="{% url 'topic' q.quiz.topic_id %}">Cancel</a></div></form>
+<div class="card"><h2>Difficulty feedback (currently {{ q.difficulty }}/3)</h2><p class="mute">Changes only this question’s difficulty number — text and answers stay yours.</p>
+<div class="row"><form method="post" action="{% url 'question_difficulty' q.pk 'easy' %}">{% csrf_token %}<button class="sec">This question is too easy → difficulty −1</button></form>
+<form method="post" action="{% url 'question_difficulty' q.pk 'hard' %}">{% csrf_token %}<button class="sec">This question is too hard → difficulty +1</button></form></div></div>{% endblock %}

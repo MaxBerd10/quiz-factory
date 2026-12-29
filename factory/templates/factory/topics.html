@@ -1,0 +1,16 @@
+{% extends "factory/base.html" %}{% block body %}
+<h1>Topics</h1>
+<div class="card"><h2>Get topics</h2>
+<p class="mute">Topics come from the real Wikimedia most-viewed list (free, no key). If you are offline use the sample set.</p>
+<div class="row">
+<form method="post" action="{% url 'discover' 'live' %}" data-loading="Fetching from Wikipedia…">{% csrf_token %}<button>{% if failed %}Retry: {% endif %}Fetch trending from Wikipedia</button></form>
+<form method="post" action="{% url 'discover' 'sample' %}" data-loading="Loading…">{% csrf_token %}<button class="sec">Load sample data (offline)</button></form></div></div>
+{% if not topics %}<div class="card empty-state">No topics yet. Fetch trending topics or load the sample set above.</div>{% endif %}
+<div class="grid">{% for t in topics %}<div class="card">
+{% if t.image_url %}<img class="qimg" style="max-height:120px" src="{{ t.image_url }}" alt="">{% endif %}
+<h2><a href="{% url 'topic' t.pk %}">{{ t.title }}</a></h2>
+<p class="mute">{{ t.description|default:"Materials not loaded yet" }}</p>
+<p>{% if t.rank %}🔥 #{{ t.rank }} · {{ t.views|default:0 }} views {% if t.is_sample %}<span class="chip">sample</span>{% endif %}</p>
+<div class="bar"><i style="width:{{ t.pop }}%"></i></div>{% endif %}
+<p><span class="chip {{ t.materials_status }}">materials: {{ t.materials_status }}</span><span class="chip {{ t.media_status }}">media: {{ t.media_status }}</span><span class="chip {{ t.generation_status }}">quizzes: {{ t.generation_status }}</span></p>
+<a class="btn sec" href="{% url 'topic' t.pk %}">Open</a></div>{% endfor %}</div>{% endblock %}

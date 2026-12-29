@@ -1,0 +1,32 @@
+{% extends "factory/base.html" %}{% block body %}
+<p><a href="{% url 'topics' %}">← All topics</a></p><h1>{{ topic.title }}</h1>
+<div class="card"><h2>Pipeline status</h2>
+<span class="chip {{ topic.materials_status }}">1 · materials: {{ topic.materials_status }}</span>
+<span class="chip {{ topic.media_status }}">2 · media: {{ topic.media_status }}</span>
+<span class="chip {{ topic.generation_status }}">3 · quiz generation: {{ topic.generation_status }}</span>
+{% for stage, msg in topic.errors.items %}<div class="err"><b>Stage “{{ stage }}” failed:</b> {{ msg }}
+{% if stage == 'materials' %}<form method="post" action="{% url 'materials' topic.pk %}" data-loading="Retrying…">{% csrf_token %}<button>Retry materials</button></form>{% endif %}
+{% if stage == 'media' %}<form method="post" action="{% url 'media_retry' topic.pk %}" data-loading="Retrying…">{% csrf_token %}<button>Retry media</button></form>{% endif %}
+{% if stage == 'generation' %}<form method="post" action="{% url 'generate' topic.pk %}" data-loading="Retrying…">{% csrf_token %}<button>Retry generation</button></form>{% endif %}</div>{% endfor %}
+{% if topic.materials_status == 'pending' %}<div class="empty-state">Materials are not loaded yet.</div>
+<form method="post" action="{% url 'materials' topic.pk %}" data-loading="Loading from Wikipedia…">{% csrf_token %}<button>Load materials</button></form>{% endif %}</div>
+{% if topic.materials_status == 'ok' %}
+<div class="card"><h2>Why is it popular?</h2><p>{{ topic.why_popular }}</p></div>
+<div class="card"><h2>Source materials</h2>
+<p class="mute">Source: <a href="{{ topic.page_url }}" target="_blank" rel="noopener">{{ topic.page_url }}</a>{% if topic.is_sample %} (sample copy of the text){% endif %}</p>
+{% if topic.image_url %}<img class="qimg" src="{{ topic.image_url }}" alt="">{% endif %}
+{% for m in topic.media %}<figure><img class="qimg" src="{{ m.url }}" alt=""><figcaption class="mute">{{ m.caption }}</figcaption></figure>{% endfor %}
+<details open><summary>Article text used for questions</summary><p style="white-space:pre-wrap">{{ topic.extract }}</p></details></div>
+<div class="card"><h2>Quizzes</h2>
+<p class="mute">How questions are made: rule-based — each question is built from one sentence of the article above; the sentence and link are shown as the question’s source. Nothing is invented.</p>
+{% if not quizzes %}<div class="empty-state">No quizzes yet.</div>{% endif %}
+<form method="post" action="{% url 'generate' topic.pk %}" data-loading="Generating…">{% csrf_token %}<button>{% if quizzes %}Fill missing / regenerate untouched quizzes{% else %}Generate 5 quizzes{% endif %}</button></form></div>
+{% for qz in quizzes %}<div class="card"><div class="row"><h2 style="margin:0">{{ qz.title }}</h2><span class="chip {{ qz.state }}">{{ qz.state }}</span>
+<form method="post" action="{% url 'quiz_ready' qz.pk %}" style="margin-left:auto">{% csrf_token %}<button class="sec">Mark all ready</button></form></div>
+{% if qz.note %}<div class="err">{{ qz.note }}{% if qz.kind == 'picture' and topic.media_status == 'failed' %}<form method="post" action="{% url 'media_retry' topic.pk %}">{% csrf_token %}<button>Retry media</button></form>{% endif %}</div>{% endif %}
+{% for q in qz.questions.all %}<div class="q"><div class="row"><span class="chip {{ q.status }}">{{ q.status }}</span><span class="chip">difficulty {{ q.difficulty }}</span>{% if q.edited %}<span class="chip">edited</span>{% endif %}
+<a class="btn sec" style="margin-left:auto" href="{% url 'question_edit' q.pk %}">Edit</a></div>
+<div style="white-space:pre-wrap">{{ q.text }}</div>{% if q.image_url %}<img class="qimg" style="max-height:120px" src="{{ q.image_url }}" alt="">{% endif %}
+<div class="mute">{% if q.option_type == 'image' %}Image options · correct: #{{ q.correct_index|add:1 }}{% else %}Answer: <b>{{ q.correct_text }}</b> · options: {{ q.options|join:" | " }}{% endif %}</div>
+<div class="mute">Source: <a href="{{ q.source_url }}" target="_blank" rel="noopener">article</a> — “{{ q.source_quote|truncatechars:140 }}”</div></div>{% endfor %}</div>{% endfor %}
+{% endif %}{% endblock %}

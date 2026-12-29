@@ -1,0 +1,13 @@
+{% extends "factory/base.html" %}{% block body %}
+<h1>Adaptation</h1>
+<div class="card"><h2>Current parameters</h2><table>
+<tr><th>level (now)</th><td><b>{{ state.level|floatformat:2 }}</b> (initial 2.0, range {{ state.min_level }}–{{ state.max_level }})</td></tr>
+<tr><th>step up / correct</th><td>+{{ state.step_up }}</td></tr><tr><th>step down / wrong</th><td>−{{ state.step_down }}</td></tr>
+<tr><th>“too easy/hard” button</th><td>±{{ state.feedback_step }}</td></tr><tr><th>answers seen</th><td>{{ state.answers_seen }}</td></tr></table>
+<p class="mute">Influence: the next question is the unanswered <i>ready</i> question whose difficulty is closest to the level → target difficulty now <b>{{ preview.target }}</b>.
+Ready questions by difficulty: easy {{ preview.counts.1 }}, medium {{ preview.counts.2 }}, hard {{ preview.counts.3 }}.
+Question text and answers are never changed automatically.</p>
+<form method="post" action="{% url 'adaptation_reset' %}">{% csrf_token %}<button class="danger">Reset adaptation</button></form></div>
+<div class="card"><h2>Change log</h2>{% if not events %}<div class="empty-state">No changes yet — play a quiz.</div>{% endif %}
+{% if events %}<table><tr><th>When</th><th>Signal</th><th>Detail</th><th>Parameter</th><th>Before → After</th></tr>
+{% for e in events %}<tr><td>{{ e.created|date:"H:i:s" }}</td><td>{{ e.signal }}</td><td>{{ e.detail }}</td><td>{{ e.param }}</td><td>{{ e.before }} → {{ e.after }}</td></tr>{% endfor %}</table>{% endif %}</div>{% endblock %}

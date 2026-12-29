@@ -1,0 +1,6 @@
+{% extends "factory/base.html" %}{% block body %}
+<div class="card"><h1>Result: {{ score }} / {{ total }}</h1><p>Your level is now <b>{{ state.level|floatformat:1 }}</b>.</p>
+{% for a in answers %}<div class="q">{{ a.correct|yesno:"✅,❌" }} <span style="white-space:pre-wrap">{{ a.question.text|truncatechars:120 }}</span>
+<div class="mute">Source: <a href="{{ a.question.source_url }}" target="_blank" rel="noopener">article</a></div></div>{% endfor %}
+<div class="row" style="margin-top:1rem"><form method="post" action="{% url 'play_start' attempt.quiz_id %}">{% csrf_token %}<button>Play again</button></form>
+<a class="btn sec" href="{% url 'play' %}">Other quizzes</a><a class="btn sec" href="{% url 'adaptation' %}">See what changed</a></div></div>{% endblock %}
